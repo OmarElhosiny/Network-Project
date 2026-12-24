@@ -1,0 +1,11 @@
+test_attempts_are_separate (test_protocol.ProtocolTests.test_attempts_are_separate) ... ok
+test_crc_rejects_corruption (test_protocol.ProtocolTests.test_crc_rejects_corruption) ... ok
+test_header_roundtrip (test_protocol.ProtocolTests.test_header_roundtrip) ... ok
+test_invalid_fragment_count (test_protocol.ProtocolTests.test_invalid_fragment_count) ... ok
+test_mtu_rejects_oversize (test_protocol.ProtocolTests.test_mtu_rejects_oversize) ... ok
+test_out_of_order_duplicate_fragments (test_protocol.ProtocolTests.test_out_of_order_duplicate_fragments) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK

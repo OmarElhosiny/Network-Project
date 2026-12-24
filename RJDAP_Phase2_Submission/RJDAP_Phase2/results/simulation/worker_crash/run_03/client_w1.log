@@ -1,0 +1,7 @@
+1797882776.394789 TX WORKER_JOIN worker=0 task=0 attempt=0 flags=0 bytes=16 peer=127.0.0.1:9999
+1797882776.395126 RX JOIN_ACK worker=1 task=0 attempt=0 flags=0 bytes=16 peer=127.0.0.1:9999
+1797882776.395189 JOINED worker=1
+1797882776.395300 TX HEARTBEAT worker=1 task=0 attempt=0 flags=0 bytes=16 peer=127.0.0.1:9999
+1797882776.420141 RX TASK_DISPATCH worker=1 task=0 attempt=1 flags=1 bytes=512 peer=127.0.0.1:9999
+1797882776.420219 RX TASK_DISPATCH worker=1 task=0 attempt=1 flags=1 bytes=168 peer=127.0.0.1:9999
+1797882776.420260 COMPUTE_START task=0
