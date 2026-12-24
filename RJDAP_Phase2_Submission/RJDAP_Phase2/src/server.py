@@ -236,6 +236,9 @@ def main():
             except socket.timeout:
                 pass
 
+            except ConnectionResetError:
+                pass
+
             now = time.monotonic()
 
             if start is not None and finish is None:
