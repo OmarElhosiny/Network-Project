@@ -1,0 +1,4 @@
+Server egress:
+qdisc netem 8004: root refcnt 25 limit 1000 loss 10% seed 1317850888535391249
+Client egress:
+qdisc netem 8005: root refcnt 25 limit 1000 loss 10% seed 1091367200587511090

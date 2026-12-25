@@ -1,0 +1,4 @@
+Server egress:
+qdisc netem 8006: root refcnt 25 limit 1000 delay 150ms seed 10621436974036508244
+Client egress:
+qdisc noqueue 0: root refcnt 2 

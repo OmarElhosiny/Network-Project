@@ -1,0 +1,37 @@
+{
+  "tasks_total": 1000,
+  "tasks_done": 1000,
+  "workers": 4,
+  "total_completion_time_s": 0.600756,
+  "duplicate_results_dropped": 0,
+  "reassigned_task_count": 0,
+  "dispatch_retransmissions": 0,
+  "packets_sent": 3008,
+  "packets_received": 1024,
+  "simulated_drops_server": 0,
+  "bad_packets_or_results": 0,
+  "invalid_results": 0,
+  "worker_task_counts": {
+    "1": 251,
+    "2": 249,
+    "3": 250,
+    "4": 250
+  },
+  "timed_out_workers": [],
+  "stopped_workers": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "accepted_unique_tasks": 1000,
+  "duplicate_executions": 0,
+  "unique_computed_tasks": 1000,
+  "worker_idle_time_ms": 220.773,
+  "local_duplicate_executions": 0,
+  "scenario": "baseline",
+  "run": 2,
+  "mode": "netem",
+  "seed": 2028,
+  "acceptance": "PASS"
+}

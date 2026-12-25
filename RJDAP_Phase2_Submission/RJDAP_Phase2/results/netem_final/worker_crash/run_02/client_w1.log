@@ -1,0 +1,8 @@
+1798230967.561898 TX WORKER_JOIN worker=0 task=0 attempt=0 flags=0 bytes=16 peer=10.201.0.1:9999
+1798230967.562252 RX JOIN_ACK worker=2 task=0 attempt=0 flags=0 bytes=16 peer=10.201.0.1:9999
+1798230967.562297 JOINED worker=2
+1798230967.562381 TX HEARTBEAT worker=2 task=0 attempt=0 flags=0 bytes=16 peer=10.201.0.1:9999
+1798230967.563873 RX TASK_DISPATCH worker=2 task=16 attempt=1 flags=1 bytes=512 peer=10.201.0.1:9999
+1798230967.563915 RX TASK_DISPATCH worker=2 task=16 attempt=1 flags=1 bytes=168 peer=10.201.0.1:9999
+1798230967.563939 COMPUTE_START task=16
+1798230967.566190 COMPUTED task=16 compute_ms=2.245433

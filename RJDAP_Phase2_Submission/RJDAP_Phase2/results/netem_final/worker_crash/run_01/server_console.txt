@@ -1,0 +1,28 @@
+{
+  "tasks_total": 1000,
+  "tasks_done": 1000,
+  "workers": 4,
+  "total_completion_time_s": 1.253542,
+  "duplicate_results_dropped": 0,
+  "reassigned_task_count": 16,
+  "dispatch_retransmissions": 32,
+  "packets_sent": 3103,
+  "packets_received": 1035,
+  "simulated_drops_server": 0,
+  "bad_packets_or_results": 0,
+  "invalid_results": 0,
+  "worker_task_counts": {
+    "1": 344,
+    "2": 327,
+    "3": 328,
+    "4": 1
+  },
+  "timed_out_workers": [
+    4
+  ],
+  "stopped_workers": [
+    1,
+    2,
+    3
+  ]
+}

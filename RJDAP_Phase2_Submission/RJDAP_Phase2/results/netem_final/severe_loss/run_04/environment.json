@@ -1,0 +1,29 @@
+{
+  "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4 (main, Jun 18 2026, 14:25:02) [GCC 15.2.0]",
+  "mode": "netem",
+  "seed": 2030,
+  "simulated_outbound_loss_probability": 0,
+  "simulated_server_outbound_delay_ms": 0,
+  "server_command": [
+    "ip",
+    "netns",
+    "exec",
+    "rjdap-s-1467",
+    "/usr/bin/python3",
+    "/root/rjdap_linux_test/src/server.py",
+    "--host",
+    "10.201.0.1",
+    "--port",
+    "9999",
+    "--output",
+    "/root/rjdap_linux_test/results/netem_final/severe_loss/run_04",
+    "--seed",
+    "2030",
+    "--loss",
+    "0",
+    "--delay-ms",
+    "0"
+  ],
+  "kernel_capture_requested": true
+}

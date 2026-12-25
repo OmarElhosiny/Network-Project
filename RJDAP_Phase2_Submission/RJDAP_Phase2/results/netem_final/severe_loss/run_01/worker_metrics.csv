@@ -1,0 +1,5 @@
+label,worker_id,state,completed_computations,local_duplicate_executions,worker_busy_time_ms,worker_idle_time_ms
+1,1,stopped,269,0,590.98,3355.482
+2,4,stopped,264,0,577.191,3167.189
+3,2,stopped,278,0,612.793,3332.92
+4,3,stopped,189,0,412.712,3124.226

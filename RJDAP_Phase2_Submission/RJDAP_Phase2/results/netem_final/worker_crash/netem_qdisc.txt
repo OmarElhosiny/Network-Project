@@ -1,0 +1,4 @@
+Server egress:
+qdisc noqueue 0: root refcnt 2 
+Client egress:
+qdisc noqueue 0: root refcnt 2 
