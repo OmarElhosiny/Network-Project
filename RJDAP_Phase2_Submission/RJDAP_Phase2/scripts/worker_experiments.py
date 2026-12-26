@@ -11,103 +11,126 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_events(path):
-    rows = []
+    events = []
 
     for line in path.read_text().splitlines():
-        stamp, _, message = line.partition(' ')
+        timestamp, _, message = line.partition(' ')
 
         try:
-            rows.append((float(stamp), message))
+            events.append((float(timestamp), message))
         except ValueError:
             pass
 
-    return rows
+    return events
 
 
 def worker_metrics(folder, kill_time):
-    counts = Counter()
+    all_tasks = Counter()
     rows = []
 
     for label in range(1, 5):
         events = read_events(folder / f'client_w{label}.log')
 
-        join = next(
-            ((t, int(m.split('=')[1]))
-             for t, m in events if m.startswith('JOINED worker=')),
-            None
-        )
+        join_time = None
+        worker_id = None
 
-        if not join:
+        for timestamp, message in events:
+            if message.startswith('JOINED worker='):
+                join_time = timestamp
+                worker_id = int(message.split('=')[1])
+                break
+
+        if join_time is None:
             raise AssertionError(f'Worker {label} never joined')
 
-        joined, wid = join
+        end_time = None
 
-        end = next(
-            (t for t, m in events if m == 'STOP_RECEIVED'),
-            None
-        )
+        for timestamp, message in events:
+            if message == 'STOP_RECEIVED':
+                end_time = timestamp
+                break
 
         if label == 1 and kill_time is not None:
-            end = kill_time
+            end_time = kill_time
 
-        if end is None:
+        if end_time is None:
             raise AssertionError(f'Worker {label} did not stop cleanly')
 
-        busy = 0
-        local = Counter()
-        in_progress = None
+        busy_time = 0
+        worker_tasks = Counter()
+        compute_start = None
 
-        for t, m in events:
+        for timestamp, message in events:
 
-            if m.startswith('COMPUTE_START task='):
-                in_progress = t
+            if message.startswith('COMPUTE_START task='):
+                compute_start = timestamp
 
-            elif m.startswith('COMPUTED task='):
+            elif message.startswith('COMPUTED task='):
                 match = re.match(
-                    r'COMPUTED task=(\d+) compute_ms=([\d.]+)', m
+                    r'COMPUTED task=(\d+) compute_ms=([\d.]+)', message
                 )
 
-                task = int(match.group(1))
-                busy += float(match.group(2))
-                local[task] += 1
-                in_progress = None
+                task_id = int(match.group(1))
+                compute_time = float(match.group(2))
 
-        if in_progress is not None:
-            busy += max(0, (end - in_progress) * 1000)
+                busy_time += compute_time
+                worker_tasks[task_id] += 1
+                compute_start = None
 
-        counts.update(local)
-        total = max(0, (end - joined) * 1000)
+        if compute_start is not None:
+            busy_time += max(0, (end_time - compute_start) * 1000)
+
+        all_tasks.update(worker_tasks)
+
+        total_time = max(0, (end_time - join_time) * 1000)
+        idle_time = max(0, total_time - busy_time)
+
+        state = 'stopped'
+        if label == 1 and kill_time is not None:
+            state = 'killed'
+
+        completed_tasks = sum(worker_tasks.values())
+
+        local_duplicates = 0
+        for count in worker_tasks.values():
+            local_duplicates += count - 1
 
         rows.append({
             'label': label,
-            'worker_id': wid,
-            'state': 'killed' if label == 1 and kill_time is not None else 'stopped',
-            'completed_computations': sum(local.values()),
-            'local_duplicate_executions': sum(v - 1 for v in local.values()),
-            'worker_busy_time_ms': round(busy, 3),
-            'worker_idle_time_ms': round(max(0, total - busy), 3)
+            'worker_id': worker_id,
+            'state': state,
+            'completed_computations': completed_tasks,
+            'local_duplicate_executions': local_duplicates,
+            'worker_busy_time_ms': round(busy_time, 3),
+            'worker_idle_time_ms': round(idle_time, 3)
         })
 
-    with (folder / 'worker_metrics.csv').open('w', newline='') as f:
-        w = csv.DictWriter(f, fieldnames=rows[0].keys())
-        w.writeheader()
-        w.writerows(rows)
+    with (folder / 'worker_metrics.csv').open('w', newline='') as file:
+        writer = csv.DictWriter(file, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
 
-    return rows, sum(v - 1 for v in counts.values()), len(counts)
+    duplicate_executions = 0
+    for count in all_tasks.values():
+        duplicate_executions += count - 1
+
+    unique_tasks = len(all_tasks)
+
+    return rows, duplicate_executions, unique_tasks
 
 
 def start_workers(a, folder, loss, seed, client_prefix, processes, files):
+    args = a
     clients = []
 
     for label in range(1, 5):
-
         log = (folder / f'client_w{label}_console.txt').open('w')
         files.append(log)
 
-        cmd = [
+        command = [
             sys.executable, str(ROOT / 'src/client.py'),
-            '--host', a.host,
-            '--port', str(a.port),
+            '--host', args.host,
+            '--port', str(args.port),
             '--label', str(label),
             '--output', str(folder),
             '--loss', str(loss),
@@ -115,7 +138,7 @@ def start_workers(a, folder, loss, seed, client_prefix, processes, files):
         ]
 
         client = subprocess.Popen(
-            client_prefix + cmd,
+            client_prefix + command,
             stdout=log,
             stderr=log
         )
@@ -127,13 +150,13 @@ def start_workers(a, folder, loss, seed, client_prefix, processes, files):
 
 
 def crash_worker(folder, clients, server):
-    target = folder / 'client_w1.log'
+    target_log = folder / 'client_w1.log'
     deadline = time.monotonic() + 15
     kill_time = None
 
     while time.monotonic() < deadline:
 
-        if target.exists() and 'COMPUTE_START task=' in target.read_text():
+        if target_log.exists() and 'COMPUTE_START task=' in target_log.read_text():
             kill_time = time.time()
             clients[0].kill()
             clients[0].wait()
@@ -162,22 +185,22 @@ def crash_worker(folder, clients, server):
 
 def wait_for_workers(clients, scenario):
 
-    for i, client in enumerate(clients):
+    for index, client in enumerate(clients):
 
-        if scenario == 'worker_crash' and i == 0:
+        if scenario == 'worker_crash' and index == 0:
             continue
 
-        if client.wait(timeout=8) != 0:
-            raise RuntimeError(f'Client {i+1} failed')
+        exit_code = client.wait(timeout=8)
+
+        if exit_code != 0:
+            raise RuntimeError(f'Client {index+1} failed')
 
 
 def check_worker_results(folder, kill_time, scenario):
 
-    rows, duplicate_exec, unique_jobs = worker_metrics(
-        folder, kill_time
-    )
+    rows, duplicate_executions, unique_tasks = worker_metrics(folder, kill_time)
 
-    assert unique_jobs == 1000
+    assert unique_tasks == 1000
 
     local_duplicates = 0
     total_idle_time = 0
@@ -189,11 +212,11 @@ def check_worker_results(folder, kill_time, scenario):
     assert local_duplicates == 0
 
     if scenario == 'baseline':
-        assert duplicate_exec == 0
+        assert duplicate_executions == 0
 
     return {
-        'duplicate_executions': duplicate_exec,
-        'unique_computed_tasks': unique_jobs,
+        'duplicate_executions': duplicate_executions,
+        'unique_computed_tasks': unique_tasks,
         'worker_idle_time_ms': round(total_idle_time, 3),
         'local_duplicate_executions': local_duplicates
     }
