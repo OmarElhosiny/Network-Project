@@ -1,6 +1,6 @@
 RJDAP Phase 2 Linux network impairment commands
-Use isolated interfaces in a disposable Linux VM. Do not change a production
-interface or apply these commands to an unrelated interface.
+Use isolated interfaces in a Linux VM or WSL2 Ubuntu. Do not apply these
+commands to a production or unrelated host interface.
 
 The provided scripts/run_netem.sh creates the namespace topology automatically.
 S = server namespace, C = client namespace, SV = server veth, CV = client veth.
@@ -8,18 +8,19 @@ S = server namespace, C = client namespace, SV = server veth, CV = client veth.
 Baseline / worker crash:
   sudo ip netns exec "$S" tc qdisc del dev "$SV" root
   sudo ip netns exec "$C" tc qdisc del dev "$CV" root
-There is no impairment. The Python runner hard-kills worker label 1 after it
-begins computation, and checks that recovery completes all jobs.
+There is no network impairment. For worker_crash, the Python runner hard-kills
+worker label 1 after it begins computation and verifies that all 1,000 tasks
+recover and complete.
 
-Severe loss:
+Severe loss (10%):
   sudo ip netns exec "$S" tc qdisc add dev "$SV" root netem loss 10%
   sudo ip netns exec "$C" tc qdisc add dev "$CV" root netem loss 10%
 
-Delayed ACKs (server outbound):
+Delayed ACKs (150 ms server outbound):
   sudo ip netns exec "$S" tc qdisc add dev "$SV" root netem delay 150ms
   No qdisc is applied to the client egress.
 
-Capture:
+Packet capture:
   sudo ip netns exec "$S" tcpdump -i "$SV" -U -s 0 -w network.pcap udp port 9999
 
 Inspection:
@@ -29,7 +30,8 @@ Inspection:
 Cleanup:
   sudo ip netns exec "$S" tc qdisc del dev "$SV" root
   sudo ip netns exec "$C" tc qdisc del dev "$CV" root
-The script removes only its own two temporary namespaces.
+The script removes its two temporary namespaces automatically on exit.
 
-The supplied local results use the equivalent Python simulated sending profiles.
-Actual tc commands above have NOT been run in the restricted test environment.
+All 20 Linux netem runs and tcpdump captures executed with these commands are
+stored in results/netem_final/ (including netem_qdisc.txt per scenario and
+network.pcap per run).

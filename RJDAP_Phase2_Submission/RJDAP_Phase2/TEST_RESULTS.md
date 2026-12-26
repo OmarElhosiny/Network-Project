@@ -1,24 +1,22 @@
-# Phase 2 local validation
+# Phase 2 Experimental Validation (Linux `tc netem` + `tcpdump`)
 
-20 of 20 runs passed over real UDP sockets with local simulation of 10% egress
-loss and 150 ms server egress delay. The worker-crash runs hard-killed a real
-worker process. The 6 protocol unit tests passed.
+All 20 Linux `tc netem` runs (5 repetitions × 4 scenarios) passed over isolated
+veth network namespaces (`10.201.0.1/24` ↔ `10.201.0.2/24`) with real `tcpdump`
+interface captures (`results/netem_final/*/run_XX/network.pcap`). All 6 protocol
+unit tests and all 20 cross-platform simulation runs (`results/simulation/`)
+also passed.
 
-| Scenario | Runs | Unique accepted tasks per run | Completion time min / median / max (s) | Reassigned tasks median | Duplicate results dropped median |
-|---|---:|---:|---|---:|---:|
-| Baseline | 5 | 1000 | 0.585 / 0.592 / 0.666 | 0 | 0 |
-| Worker crash | 5 | 1000 | 1.220 / 1.241 / 1.244 | 16 | 0 |
-| 10% loss | 5 | 1000 | 3.338 / 3.413 / 3.849 | 0 | 110 |
-| 150 ms delay | 5 | 1000 | 2.513 / 2.534 / 2.554 | 0 | 0 |
+| Scenario | Runs | Unique accepted tasks per run | Completion time min / median / max (s) | Reassigned tasks median | Duplicate results dropped median | Worker idle time median (ms) |
+|---|---:|---:|---|---:|---:|---:|
+| Baseline (LAN) | 5 | 1000 | 0.586 / 0.620 / 0.647 | 0 | 0 | 254.1 |
+| Worker crash | 5 | 1000 | 1.243 / 1.247 / 1.254 | 16 | 0 | 1543.3 |
+| Severe loss (10%) | 5 | 1000 | 3.379 / 3.577 / 4.187 | 0 | 109 | 11902.9 |
+| Delayed ACKs (150 ms) | 5 | 1000 | 2.476 / 2.477 / 2.481 | 0 | 0 | 7700.1 |
 
-In the crash scenario, the detection timeout accounts for most of the extra
-duration. Under loss, missing fragments and lost ACKs lead to retransmissions
-and larger waiting time; the hub ignores repeated valid results. The delayed
-case is slower because server outbound packets are queued for 150 ms. The
-16-slot-per-worker dispatch window prevents a full 150 ms wait per individual job.
-Variation is caused by loss sequence, CPU scheduling, and UDP arrival order.
+## Observations
+- **Baseline:** All 1,000 tasks complete in ~0.62 s median with zero duplicate executions and zero reassignments.
+- **Worker crash:** Hard-killing Worker 1 triggers the 1.2 s heartbeat liveness timeout; all 16 in-flight tasks are requeued and reassigned to Workers 2–4, completing 100% of tasks in ~1.25 s.
+- **Severe loss (10%):** Lost `TASK_DISPATCH` fragments and lost `ACK_RESULT` packets trigger retransmissions and raise worker idle time. The Command Hub's accepted-task ledger safely suppresses duplicate results (median 109 dropped per run, range 101–114) with zero double commits.
+- **Delayed ACKs (150 ms):** Server outbound packets experience 150 ms `tc netem` delay. Because the worker result RTO (450 ms) exceeds the RTT and each worker holds a 16-slot dispatch window, all 4 workers complete cleanly in ~2.48 s with zero timeouts.
 
-See results/simulation/summary_statistics.csv for exact ranges and idle-time
-metrics. These results are simulation-mode measurements, not netem evidence.
-Run the included Linux script to collect real network-condition tests and
-tcpdump captures for the grading requirement.
+See `results/netem_final/summary_statistics.csv` for full min/median/max ranges, `results/netem_final/*/netem_qdisc.txt` for verified kernel qdisc configurations, and `results/netem_final/*/run_XX/network.pcap` for Wireshark-compatible captures.
